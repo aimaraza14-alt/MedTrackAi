@@ -1,0 +1,13 @@
+{
+  "ghalibh": {
+    "password_hash": "scrypt:32768:8:1$bYpq5KtB3uYEKYgq$2546e40cf0b8b7fe588a290880c0587b9b74caadb53a5bab8ee63a0c3e9f54695edba3464b7da5d78f4fbbf027b3352c95af43265ce008ee88f1318a860ac75d",
+    "role": "patient",
+    "full_name": "Ghalib Hassan",
+    "email": "syedghalibhassan5@gmail.com",
+    "patient_id": "P001",
+    "age": 17,
+    "gender": "Male",
+    "created_at": "2026-05-10T23:09:43.950962",
+    "last_login": "2026-05-21T03:20:07.409200"
+  }
+}

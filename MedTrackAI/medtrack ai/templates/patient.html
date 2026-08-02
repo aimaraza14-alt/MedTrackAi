@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedTrack — {{ info.name }}</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#040d1a;--surface:#071224;--surface2:#0b1a2e;--border:#0e2240;
+  --accent:#1a6fff;--accent-glow:rgba(26,111,255,.18);
+  --green:#00d68f;--yellow:#f5a623;--red:#ff4d6d;--orange:#ff7043;
+  --text:#e8f0ff;--muted:#3d5a7a;--muted2:#5a7a9a;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;}
+.header{display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:58px;
+  background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50;}
+.brand{display:flex;align-items:center;gap:10px;}
+.brand-icon{width:32px;height:32px;background:linear-gradient(135deg,#1a6fff,#6ea8ff);border-radius:9px;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(26,111,255,.45);}
+.brand-icon svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
+.brand-name{font-size:.95rem;font-weight:700;letter-spacing:-.01em;}
+.brand-sub{font-size:.62rem;color:var(--muted);letter-spacing:.04em;}
+.h-right{display:flex;align-items:center;gap:10px;}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);
+  animation:pulse-g 1.8s infinite;box-shadow:0 0 7px var(--green);}
+@keyframes pulse-g{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(1.3)}}
+.no-signal-dot{background:var(--muted) !important;animation:none !important;box-shadow:none !important;}
+.live-txt{font-size:.68rem;color:var(--green);font-weight:600;letter-spacing:.06em;}
+.live-txt.ns{color:var(--muted);}
+.clock{font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums;}
+.user-pill{font-size:.7rem;color:var(--muted2);padding:4px 10px;border:1px solid var(--border);border-radius:20px;}
+.logout-btn{font-size:.7rem;color:#ff4d6d;text-decoration:none;padding:5px 10px;
+  border:1px solid rgba(255,77,109,.3);border-radius:8px;transition:background .2s;}
+.logout-btn:hover{background:rgba(255,77,109,.08);}
+.patient-bar{padding:12px 28px;background:var(--surface2);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+.p-avatar{width:40px;height:40px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),#6ea8ff);
+  display:flex;align-items:center;justify-content:center;font-size:.95rem;font-weight:800;color:#fff;flex-shrink:0;
+  box-shadow:0 4px 12px rgba(26,111,255,.3);}
+.p-name{font-size:1rem;font-weight:700;}
+.p-meta{font-size:.68rem;color:var(--muted);margin-top:2px;}
+.p-meta span{color:#8ab4d4;}
+.p-id-badge{font-size:.65rem;background:var(--accent-glow);border:1px solid rgba(26,111,255,.3);
+  color:#6ea8ff;padding:2px 8px;border-radius:6px;font-weight:600;}
+.source-badge{font-size:.62rem;color:var(--muted);background:var(--surface);
+  border:1px solid var(--border);padding:3px 9px;border-radius:6px;}
+.risk-pill{margin-left:auto;padding:5px 14px;border-radius:20px;font-size:.68rem;font-weight:700;
+  text-transform:uppercase;letter-spacing:.06em;border:1px solid;white-space:nowrap;}
+.risk-Low{background:rgba(0,214,143,.08);border-color:var(--green);color:var(--green);}
+.risk-Moderate{background:rgba(245,166,35,.08);border-color:var(--yellow);color:var(--yellow);}
+.risk-High{background:rgba(255,112,67,.08);border-color:var(--orange);color:var(--orange);}
+.risk-Critical{background:rgba(255,77,109,.1);border-color:var(--red);color:var(--red);animation:blink .9s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+.main{padding:22px 28px;display:grid;gap:18px;}
+/* No signal banner */
+.no-signal-banner{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:72px 32px;text-align:center;
+  background-image:radial-gradient(ellipse 60% 50% at 50% 50%,rgba(26,111,255,.04) 0%,transparent 100%);}
+.ns-icon{font-size:3.2rem;margin-bottom:16px;filter:grayscale(40%) opacity(.5);}
+.ns-title{font-size:1.05rem;font-weight:600;color:var(--muted2);margin-bottom:8px;}
+.ns-sub{font-size:.78rem;color:var(--muted);line-height:1.7;opacity:.75;}
+.ns-pulse{display:flex;justify-content:center;gap:6px;margin-top:20px;}
+.ns-pulse span{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:ns-anim 1.2s infinite;}
+.ns-pulse span:nth-child(2){animation-delay:.2s;}
+.ns-pulse span:nth-child(3){animation-delay:.4s;}
+@keyframes ns-anim{0%,100%{opacity:.2;transform:scale(.8)}50%{opacity:.7;transform:scale(1.2)}}
+/* Vital cards */
+.vitals-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+.vital-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  padding:20px 18px;position:relative;overflow:hidden;transition:border-color .4s,box-shadow .4s;}
+.vital-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:var(--vc,var(--accent));border-radius:2px 2px 0 0;transition:background .4s;}
+.vital-card.s-normal{--vc:var(--green);}
+.vital-card.s-low,.vital-card.s-high{--vc:var(--yellow);border-color:rgba(245,166,35,.25);}
+.vital-card.s-critical_low,.vital-card.s-critical_high{--vc:var(--red);border-color:rgba(255,77,109,.3);
+  box-shadow:0 0 24px rgba(255,77,109,.12);}
+.v-label{font-size:.58rem;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px;font-weight:600;}
+.v-value{font-size:2.2rem;font-weight:800;line-height:1;color:var(--vc,var(--accent));
+  font-variant-numeric:tabular-nums;letter-spacing:-.02em;}
+.v-unit{font-size:.63rem;color:var(--muted);margin-top:4px;line-height:1.4;}
+.v-tag{position:absolute;top:12px;right:10px;font-size:.55rem;padding:2px 8px;
+  border-radius:8px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;}
+.tag-normal{background:rgba(0,214,143,.1);color:var(--green);}
+.tag-low,.tag-high{background:rgba(245,166,35,.1);color:var(--yellow);}
+.tag-critical_low,.tag-critical_high{background:rgba(255,77,109,.12);color:var(--red);}
+.bp-pair{display:flex;align-items:baseline;gap:5px;margin-top:2px;}
+.bp-pair .v-value{font-size:1.75rem;}
+.bp-sep{color:var(--muted);font-size:1.4rem;font-weight:300;}
+/* Charts */
+.bottom-grid{display:grid;grid-template-columns:2fr 1fr;gap:18px;}
+.charts-area{display:grid;gap:14px;}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;
+  transition:border-color .3s;}
+.chart-card:hover{border-color:rgba(26,111,255,.22);}
+.chart-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.chart-title{font-size:.78rem;font-weight:600;color:var(--text);}
+.chart-sub{font-size:.6rem;color:var(--muted);}
+.chart-badge{font-size:.58rem;padding:2px 8px;border-radius:6px;font-weight:600;border:1px solid;}
+.chart-badge-live{background:rgba(0,214,143,.08);color:var(--green);border-color:rgba(0,214,143,.2);}
+.chart-badge-blank{background:var(--surface2);color:var(--muted);border-color:var(--border);}
+.chart-wrap{position:relative;}
+.chart-wrap.h-110{height:110px;}
+.chart-empty-overlay{position:absolute;inset:0;display:none;align-items:center;justify-content:center;
+  font-size:.68rem;color:var(--muted);opacity:.6;pointer-events:none;}
+.mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+/* Side panels */
+.side-col{display:flex;flex-direction:column;gap:14px;}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px;}
+.panel-title{font-size:.63rem;font-weight:700;color:var(--muted);text-transform:uppercase;
+  letter-spacing:.1em;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.panel-title::after{content:'';flex:1;height:1px;background:var(--border);}
+.pred-main{background:var(--surface2);border-radius:11px;padding:14px;margin-bottom:12px;
+  border-left:3px solid var(--accent);transition:border-color .4s;}
+.pred-name{font-size:1rem;font-weight:700;color:var(--accent);}
+.pred-reason{font-size:.64rem;color:var(--muted);margin-top:4px;line-height:1.5;}
+.conf-bar{margin-top:10px;}
+.conf-labels{font-size:.6rem;color:var(--muted);display:flex;justify-content:space-between;margin-bottom:5px;}
+.conf-track{height:4px;background:var(--border);border-radius:2px;overflow:hidden;}
+.conf-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--accent),#6ea8ff);
+  transition:width .7s cubic-bezier(.4,0,.2,1);}
+.ml-row{display:flex;align-items:center;gap:10px;padding:10px 12px;
+  background:var(--surface2);border-radius:9px;border:1px solid var(--border);margin-bottom:10px;}
+.ml-icon{font-size:1rem;flex-shrink:0;}
+.ml-label{font-size:.58rem;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;}
+.ml-status{font-size:.82rem;font-weight:700;}
+.ml-conf{font-size:.58rem;color:var(--muted);}
+.ml-Normal{color:var(--green);}
+.ml-Warning{color:var(--yellow);}
+.ml-Critical{color:var(--red);}
+.other-list{display:flex;flex-direction:column;gap:5px;}
+.other-row{display:flex;justify-content:space-between;align-items:center;
+  font-size:.65rem;padding:6px 10px;background:var(--surface2);border-radius:8px;}
+.other-row .name{color:var(--text);}
+.other-row .conf{color:var(--muted);}
+.alerts-list{max-height:180px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;}
+.alert-row{font-size:.66rem;padding:7px 10px;border-radius:8px;
+  background:var(--surface2);border-left:2px solid var(--muted);}
+.alert-row.critical{border-color:var(--red);background:rgba(255,77,109,.05);}
+.alert-row.warning{border-color:var(--yellow);background:rgba(245,166,35,.04);}
+.alert-time{color:var(--muted);font-size:.58rem;display:block;margin-top:2px;}
+.no-alerts{color:var(--muted);font-size:.7rem;text-align:center;padding:16px;}
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+@media(max-width:1100px){
+  .vitals-row{grid-template-columns:repeat(2,1fr);}
+  .bottom-grid{grid-template-columns:1fr;}
+}
+@media(max-width:640px){
+  .vitals-row{grid-template-columns:1fr;}
+  .mini-grid{grid-template-columns:1fr;}
+  .header,.main,.patient-bar{padding-left:16px;padding-right:16px;}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="brand">
+    <div class="brand-icon">
+      <svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+    </div>
+    <div>
+      <div class="brand-name">MedTrack</div>
+      <div class="brand-sub">Patient Portal</div>
+    </div>
+  </div>
+  <div class="h-right">
+    <div class="live-dot" id="header-dot"></div>
+    <span class="live-txt" id="header-status">WAITING</span>
+    <span class="clock" id="clock">--:--:--</span>
+    {% if current_user %}<span class="user-pill">{{ current_user.full_name }}</span>{% endif %}
+    <a href="/logout" class="logout-btn">Sign Out</a>
+  </div>
+</div>
+
+<div class="patient-bar">
+  <div class="p-avatar">{{ info.name[0] }}</div>
+  <div>
+    <div class="p-name">{{ info.name }}</div>
+    <div class="p-meta">
+      <span>{{ info.age }}</span> yrs &nbsp;·&nbsp; <span>{{ info.gender }}</span>
+      &nbsp;·&nbsp; Patient ID: <span>{{ pid }}</span>
+    </div>
+  </div>
+  <span class="p-id-badge">{{ pid }}</span>
+  <span class="source-badge" id="source-badge">● Waiting for sensor...</span>
+  <div class="risk-pill risk-Low" id="risk-pill">— Risk</div>
+</div>
+
+<div class="main">
+
+  <!-- No finger on sensor -->
+  <div id="no-signal-area" style="display:block;">
+    <div class="no-signal-banner">
+      <div class="ns-icon">🖐️</div>
+      <div class="ns-title">Place Finger on Sensor</div>
+      <div class="ns-sub">Place your finger on the MAX30102 sensor.<br>Heart Rate, SpO₂, Temperature and Blood Pressure will appear automatically.</div>
+      <div class="ns-pulse"><span></span><span></span><span></span></div>
+    </div>
+  </div>
+
+  <!-- Finger on sensor — live vitals -->
+  <div id="vitals-area" style="display:none;">
+
+    <div class="vitals-row">
+      <div class="vital-card s-normal" id="vc-hr">
+        <div class="v-label">Heart Rate</div>
+        <div class="v-value" id="v-hr">—</div>
+        <div class="v-unit">beats / min</div>
+        <span class="v-tag tag-normal" id="tag-hr">—</span>
+      </div>
+      <div class="vital-card s-normal" id="vc-temp">
+        <div class="v-label">Temperature</div>
+        <div class="v-value" id="v-temp">—</div>
+        <div class="v-unit">degrees Celsius</div>
+        <span class="v-tag tag-normal" id="tag-temp">—</span>
+      </div>
+      <div class="vital-card s-normal" id="vc-spo2">
+        <div class="v-label">SpO₂</div>
+        <div class="v-value" id="v-spo2">—</div>
+        <div class="v-unit">% oxygen saturation</div>
+        <span class="v-tag tag-normal" id="tag-spo2">—</span>
+      </div>
+      <div class="vital-card s-normal" id="vc-bp">
+        <div class="v-label">Blood Pressure</div>
+        <div class="bp-pair">
+          <div class="v-value" id="v-sbp">—</div>
+          <span class="bp-sep">/</span>
+          <div class="v-value" id="v-dbp">—</div>
+        </div>
+        <div class="v-unit">mmHg · estimated via ML</div>
+        <span class="v-tag tag-normal" id="tag-bp">est.</span>
+      </div>
+    </div>
+
+    <div class="bottom-grid">
+      <div class="charts-area">
+        <!-- Heart Rate — full width -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">Heart Rate</div>
+              <div class="chart-sub">Last 60 readings</div>
+            </div>
+            <span class="chart-badge chart-badge-live" id="badge-hr">● LIVE</span>
+          </div>
+          <div class="chart-wrap h-110">
+            <canvas id="ch-hr"></canvas>
+            <div class="chart-empty-overlay" id="empty-hr">No data — waiting for sensor</div>
+          </div>
+        </div>
+        <!-- Mini 2×2 -->
+        <div class="mini-grid">
+          <div class="chart-card">
+            <div class="chart-header">
+              <div class="chart-title">Temperature</div>
+              <span class="chart-badge chart-badge-live" id="badge-temp">● LIVE</span>
+            </div>
+            <div class="chart-wrap h-110">
+              <canvas id="ch-temp"></canvas>
+              <div class="chart-empty-overlay" id="empty-temp">No data</div>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header">
+              <div class="chart-title">SpO₂</div>
+              <span class="chart-badge chart-badge-live" id="badge-spo2">● LIVE</span>
+            </div>
+            <div class="chart-wrap h-110">
+              <canvas id="ch-spo2"></canvas>
+              <div class="chart-empty-overlay" id="empty-spo2">No data</div>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header">
+              <div class="chart-title">Systolic BP</div>
+              <span class="chart-badge chart-badge-live" id="badge-sbp">● LIVE</span>
+            </div>
+            <div class="chart-wrap h-110">
+              <canvas id="ch-sbp"></canvas>
+              <div class="chart-empty-overlay" id="empty-sbp">No data</div>
+            </div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-header">
+              <div class="chart-title">Diastolic BP</div>
+              <span class="chart-badge chart-badge-live" id="badge-dbp">● LIVE</span>
+            </div>
+            <div class="chart-wrap h-110">
+              <canvas id="ch-dbp"></canvas>
+              <div class="chart-empty-overlay" id="empty-dbp">No data</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="side-col">
+        <div class="panel">
+          <div class="panel-title">AI Analysis</div>
+          <div class="pred-main">
+            <div class="pred-name" id="pred-cond">Waiting for data...</div>
+            <div class="pred-reason" id="pred-reason">Place finger on sensor to begin.</div>
+            <div class="conf-bar">
+              <div class="conf-labels"><span>Confidence</span><span id="pred-conf">—</span></div>
+              <div class="conf-track"><div class="conf-fill" id="conf-fill" style="width:0%"></div></div>
+            </div>
+          </div>
+          <div class="ml-row">
+            <span class="ml-icon">🤖</span>
+            <div>
+              <div class="ml-label">ML Model</div>
+              <div class="ml-status ml-Normal" id="ml-status">—</div>
+              <div class="ml-conf" id="ml-conf">—</div>
+            </div>
+          </div>
+          <div class="other-list" id="other-conditions"></div>
+        </div>
+
+        <div class="panel" style="flex:1;">
+          <div class="panel-title">Alerts</div>
+          <div class="alerts-list" id="alerts-list">
+            <div class="no-alerts">No alerts</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const PID = "{{ pid }}";
+
+setInterval(() => { document.getElementById('clock').textContent = new Date().toLocaleTimeString(); }, 1000);
+
+// ── Chart factory ─────────────────────────────────────────────────────────
+function makeChart(id, lineColor, gradTop, gradBottom, mn, mx, unit) {
+  const canvas = document.getElementById(id);
+  if (!canvas) return null;
+  const ctx = canvas.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 0, canvas.offsetHeight || 110);
+  grad.addColorStop(0, gradTop);
+  grad.addColorStop(1, gradBottom);
+  return new Chart(ctx, {
+    type: 'line',
+    data: { labels: [], datasets: [{ data: [], borderColor: lineColor, borderWidth: 2,
+      fill: true, backgroundColor: grad, tension: 0.4,
+      pointRadius: 0, pointHoverRadius: 5,
+      pointHoverBackgroundColor: lineColor, pointHoverBorderColor: '#fff', pointHoverBorderWidth: 2 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      animation: { duration: 350, easing: 'easeInOutQuart' },
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        x: { display: false },
+        y: { min: mn, max: mx,
+          grid: { color: 'rgba(14,34,64,.8)', drawBorder: false, lineWidth: 1 },
+          ticks: { color: '#3d5a7a', font: { size: 9, family: 'Inter' }, maxTicksLimit: 4, padding: 6,
+                   callback: v => v + (unit || '') },
+          border: { display: false } }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          enabled: true, mode: 'index', intersect: false,
+          backgroundColor: 'rgba(7,18,36,.95)', borderColor: 'rgba(26,111,255,.3)', borderWidth: 1,
+          titleColor: '#3d5a7a', bodyColor: lineColor,
+          bodyFont: { size: 12, weight: '700', family: 'Inter' }, titleFont: { size: 10, family: 'Inter' },
+          padding: 10, cornerRadius: 8, displayColors: false,
+          callbacks: { label: c => c.parsed.y + (unit || '') }
+        }
+      }
+    }
+  });
+}
+
+const charts = {
+  hr:   makeChart('ch-hr',   '#1a6fff', 'rgba(26,111,255,.28)',  'rgba(26,111,255,.01)',  40,  180, ' bpm'),
+  temp: makeChart('ch-temp', '#00d68f', 'rgba(0,214,143,.24)',   'rgba(0,214,143,.01)',   35,  42,  '°C'),
+  spo2: makeChart('ch-spo2', '#00d68f', 'rgba(0,214,143,.24)',   'rgba(0,214,143,.01)',   85,  100, '%'),
+  sbp:  makeChart('ch-sbp',  '#f5a623', 'rgba(245,166,35,.24)',  'rgba(245,166,35,.01)',  70,  210, ''),
+  dbp:  makeChart('ch-dbp',  '#f5a623', 'rgba(245,166,35,.24)',  'rgba(245,166,35,.01)',  40,  130, ''),
+};
+
+function pushChart(key, label, value) {
+  const c = charts[key]; if (!c) return;
+  if (c.data.labels.length > 60) { c.data.labels.shift(); c.data.datasets[0].data.shift(); }
+  c.data.labels.push(label);
+  c.data.datasets[0].data.push(value);
+  c.update();
+}
+
+function clearCharts() {
+  Object.keys(charts).forEach(key => {
+    const c = charts[key]; if (!c) return;
+    c.data.labels = [];
+    c.data.datasets[0].data = [];
+    c.update();
+    const ov = document.getElementById('empty-' + key);
+    const bd = document.getElementById('badge-' + key);
+    if (ov) ov.style.display = 'flex';
+    if (bd) { bd.className = 'chart-badge chart-badge-blank'; bd.textContent = '— OFFLINE'; }
+  });
+}
+
+function activateCharts() {
+  Object.keys(charts).forEach(key => {
+    const ov = document.getElementById('empty-' + key);
+    const bd = document.getElementById('badge-' + key);
+    if (ov) ov.style.display = 'none';
+    if (bd) { bd.className = 'chart-badge chart-badge-live'; bd.textContent = '● LIVE'; }
+  });
+}
+
+// ── Vital card helpers ────────────────────────────────────────────────────
+const SC = { normal:'s-normal', low:'s-low', high:'s-high', critical_low:'s-critical_low', critical_high:'s-critical_high' };
+const TC = { normal:'tag-normal', low:'tag-low', high:'tag-high', critical_low:'tag-critical_low', critical_high:'tag-critical_high' };
+
+function setVital(cardId, valId, tagId, value, status) {
+  const card = document.getElementById(cardId);
+  const el   = document.getElementById(valId);
+  const tag  = document.getElementById(tagId);
+  if (el) el.textContent = value;
+  if (card) card.className = 'vital-card ' + (SC[status] || 's-normal');
+  if (tag) { tag.className = 'v-tag ' + (TC[status] || 'tag-normal'); tag.textContent = (status || 'normal').replace('_',' '); }
+}
+
+function clearVitals() {
+  ['v-hr','v-temp','v-spo2','v-sbp','v-dbp'].forEach(id => { const e = document.getElementById(id); if(e) e.textContent='—'; });
+  ['vc-hr','vc-temp','vc-spo2','vc-bp'].forEach(id => { const e = document.getElementById(id); if(e) e.className='vital-card s-normal'; });
+  ['tag-hr','tag-temp','tag-spo2','tag-bp'].forEach(id => { const e = document.getElementById(id); if(e){e.className='v-tag tag-normal';e.textContent='—';} });
+  const q = id => document.getElementById(id);
+  if(q('pred-cond'))   q('pred-cond').textContent   = 'No signal';
+  if(q('pred-reason')) q('pred-reason').textContent = 'Waiting for sensor data...';
+  if(q('pred-conf'))   q('pred-conf').textContent   = '—';
+  if(q('conf-fill'))   q('conf-fill').style.width   = '0%';
+  if(q('ml-status'))  {q('ml-status').textContent='—'; q('ml-status').className='ml-status ml-Normal';}
+  if(q('ml-conf'))     q('ml-conf').textContent='—';
+  if(q('other-conditions')) q('other-conditions').innerHTML='';
+  const rp = q('risk-pill');
+  if(rp){rp.className='risk-pill risk-Low'; rp.textContent='— Risk';}
+}
+
+// ── Signal transitions ────────────────────────────────────────────────────
+function showSignal() {
+  document.getElementById('no-signal-area').style.display = 'none';
+  document.getElementById('vitals-area').style.display    = 'block';
+  const dot = document.getElementById('header-dot');
+  const txt = document.getElementById('header-status');
+  if (dot) dot.className = 'live-dot';
+  if (txt) { txt.textContent = 'LIVE'; txt.className = 'live-txt'; }
+  activateCharts();
+}
+
+function showNoSignal() {
+  document.getElementById('no-signal-area').style.display = 'block';
+  document.getElementById('vitals-area').style.display    = 'none';
+  const dot = document.getElementById('header-dot');
+  const txt = document.getElementById('header-status');
+  if (dot) dot.className = 'live-dot no-signal-dot';
+  if (txt) { txt.textContent = 'NO SIGNAL'; txt.className = 'live-txt ns'; }
+  document.getElementById('source-badge').textContent = '● No Signal';
+  clearVitals();
+  clearCharts();
+}
+
+// ── Update vitals ─────────────────────────────────────────────────────────
+function updateVitals(d) {
+  const s = d.status || {};
+  setVital('vc-hr',   'v-hr',   'tag-hr',   d.heart_rate + ' bpm', s.heart_rate  || 'normal');
+  setVital('vc-temp', 'v-temp', 'tag-temp', d.temperature + '°C',  s.temperature || 'normal');
+  setVital('vc-spo2', 'v-spo2', 'tag-spo2', d.spo2 + '%',          s.spo2        || 'normal');
+  const bpCard = document.getElementById('vc-bp');
+  document.getElementById('v-sbp').textContent = d.sbp;
+  document.getElementById('v-dbp').textContent = d.dbp;
+  const bpSt = (s.sbp||'normal').includes('critical')||(s.dbp||'normal').includes('critical')
+    ? 'critical_high' : ((s.sbp||'normal')==='normal'&&(s.dbp||'normal')==='normal' ? 'normal' : 'high');
+  if (bpCard) bpCard.className = 'vital-card ' + (SC[bpSt] || 's-normal');
+  const rp = document.getElementById('risk-pill');
+  const risk = d.risk || {};
+  if (rp) { rp.className = 'risk-pill risk-' + (risk.level || 'Low'); rp.textContent = (risk.level || '—') + ' Risk · ' + (risk.score || 0) + '/100'; }
+  const sb = document.getElementById('source-badge');
+  if (sb) sb.textContent = '● Live Sensor (HR+SpO₂ real · Temp simulated · BP estimated)';
+  const lbl = d.dt || new Date().toLocaleTimeString();
+  pushChart('hr',   lbl, d.heart_rate);
+  pushChart('temp', lbl, d.temperature);
+  pushChart('spo2', lbl, d.spo2);
+  pushChart('sbp',  lbl, d.sbp);
+  pushChart('dbp',  lbl, d.dbp);
+  const pred = d.prediction || {};
+  const q = id => document.getElementById(id);
+  if(q('pred-cond'))   q('pred-cond').textContent   = pred.condition || '—';
+  if(q('pred-reason')) q('pred-reason').textContent = pred.reason    || '—';
+  const conf = pred.confidence || 0;
+  if(q('pred-conf'))   q('pred-conf').textContent   = conf + '%';
+  if(q('conf-fill'))   q('conf-fill').style.width   = conf + '%';
+  const mlEl = q('ml-status');
+  const mlSt = pred.ml_status || '—';
+  if(mlEl){mlEl.textContent=mlSt; mlEl.className='ml-status ml-'+mlSt;}
+  if(q('ml-conf')) q('ml-conf').textContent='Confidence: '+(pred.ml_confidence||0)+'%';
+  const othEl = q('other-conditions');
+  const others = (pred.all||[]).slice(1,4);
+  if(othEl){ othEl.innerHTML = others.length
+    ? others.map(c=>`<div class="other-row"><span class="name">${c.condition}</span><span class="conf">${c.confidence}%</span></div>`).join('')
+    : ''; }
+}
+
+// ── Alerts ────────────────────────────────────────────────────────────────
+function updateAlerts(alerts) {
+  const el = document.getElementById('alerts-list');
+  if (!el) return;
+  if (!alerts || !alerts.length) { el.innerHTML = '<div class="no-alerts">✓ All vitals normal</div>'; return; }
+  el.innerHTML = alerts.slice(0,12).map(a =>
+    `<div class="alert-row ${a.level==='CRITICAL'?'critical':a.level==='WARNING'?'warning':''}">
+      ${a.msg}<span class="alert-time">${a.time||''}</span>
+    </div>`).join('');
+}
+
+// ── SSE ───────────────────────────────────────────────────────────────────
+const es = new EventSource('/stream/' + PID);
+es.onmessage = e => {
+  const d = JSON.parse(e.data);
+  if (d.no_signal) { showNoSignal(); } else { showSignal(); updateVitals(d); }
+};
+es.onerror = () => {
+  const txt = document.getElementById('header-status');
+  if (txt) { txt.textContent = 'DISCONNECTED'; txt.className = 'live-txt ns'; }
+};
+
+function loadAlerts() { fetch('/api/alerts/' + PID).then(r=>r.json()).then(updateAlerts).catch(()=>{}); }
+loadAlerts();
+setInterval(loadAlerts, 3000);
+</script>
+</body>
+</html>

@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedTrack — Doctor Panel</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#040d1a;--surface:#071224;--surface2:#0b1a2e;--border:#0e2240;
+  --accent:#1a6fff;--green:#00d68f;--yellow:#f5a623;--red:#ff4d6d;--orange:#ff7043;
+  --text:#e8f0ff;--muted:#3d5a7a;--muted2:#5a7a9a;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh;}
+.header{display:flex;align-items:center;justify-content:space-between;padding:0 28px;height:58px;
+  background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50;}
+.brand{display:flex;align-items:center;gap:10px;}
+.brand-icon{width:32px;height:32px;background:linear-gradient(135deg,#1a6fff,#6ea8ff);border-radius:9px;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(26,111,255,.45);}
+.brand-icon svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;}
+.brand-name{font-size:.95rem;font-weight:700;letter-spacing:-.01em;}
+.brand-sub{font-size:.62rem;color:var(--muted);letter-spacing:.04em;}
+.h-right{display:flex;align-items:center;gap:10px;}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);
+  animation:pg 1.8s infinite;box-shadow:0 0 7px var(--green);}
+@keyframes pg{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.6;transform:scale(1.3)}}
+.live-txt{font-size:.68rem;color:var(--green);font-weight:600;letter-spacing:.06em;}
+.clock{font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums;}
+.user-pill{font-size:.7rem;color:var(--muted2);padding:4px 10px;border:1px solid var(--border);border-radius:20px;}
+.logout-btn{font-size:.7rem;color:#ff4d6d;text-decoration:none;padding:5px 10px;
+  border:1px solid rgba(255,77,109,.3);border-radius:8px;transition:background .2s;}
+.logout-btn:hover{background:rgba(255,77,109,.08);}
+.main{padding:32px 28px;max-width:920px;margin:0 auto;}
+
+/* Patient header card */
+.patient-header{background:var(--surface);border:1px solid var(--border);border-radius:16px;
+  padding:22px 24px;margin-bottom:22px;display:flex;align-items:center;gap:16px;}
+.p-avatar{width:52px;height:52px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),#6ea8ff);
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.2rem;color:#fff;flex-shrink:0;
+  box-shadow:0 4px 14px rgba(26,111,255,.3);}
+.p-name{font-size:1.1rem;font-weight:700;}
+.p-meta{font-size:.7rem;color:var(--muted);margin-top:3px;}
+.p-risk{margin-left:auto;padding:6px 16px;border-radius:20px;font-size:.7rem;font-weight:700;
+  text-transform:uppercase;border:1px solid;white-space:nowrap;}
+.rL{background:rgba(0,214,143,.08);border-color:var(--green);color:var(--green);}
+.rM{background:rgba(245,166,35,.08);border-color:var(--yellow);color:var(--yellow);}
+.rH{background:rgba(255,112,67,.08);border-color:var(--orange);color:var(--orange);}
+.rC{background:rgba(255,77,109,.1);border-color:var(--red);color:var(--red);animation:blink .9s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* Vitals grid */
+.vitals-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px;}
+.v-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  padding:18px;text-align:center;position:relative;overflow:hidden;transition:border-color .3s,box-shadow .3s;}
+.v-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--vc,var(--accent));}
+.v-card.s-normal{--vc:var(--green);}
+.v-card.s-warn{--vc:var(--yellow);border-color:rgba(245,166,35,.25);}
+.v-card.s-critical{--vc:var(--red);border-color:rgba(255,77,109,.3);box-shadow:0 0 22px rgba(255,77,109,.12);}
+.v-label{font-size:.58rem;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;margin-bottom:8px;font-weight:600;}
+.v-value{font-size:1.9rem;font-weight:800;color:var(--vc,var(--accent));font-variant-numeric:tabular-nums;letter-spacing:-.02em;}
+.v-unit{font-size:.6rem;color:var(--muted);margin-top:4px;}
+.v-tag{font-size:.55rem;color:var(--muted);margin-top:6px;}
+
+/* No signal / no patient states */
+.no-signal-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  padding:60px 32px;text-align:center;margin-bottom:22px;
+  background-image:radial-gradient(ellipse 60% 50% at 50% 50%,rgba(26,111,255,.04) 0%,transparent 100%);}
+.ns-icon{font-size:2.5rem;margin-bottom:12px;filter:grayscale(30%) opacity(.5);}
+.ns-title{font-size:1rem;font-weight:600;color:var(--muted2);margin-bottom:6px;}
+.ns-sub{font-size:.75rem;color:var(--muted);opacity:.75;line-height:1.6;}
+.ns-pulse{display:flex;justify-content:center;gap:6px;margin-top:16px;}
+.ns-pulse span{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:ns-anim 1.2s infinite;}
+.ns-pulse span:nth-child(2){animation-delay:.2s;}
+.ns-pulse span:nth-child(3){animation-delay:.4s;}
+@keyframes ns-anim{0%,100%{opacity:.2;transform:scale(.8)}50%{opacity:.7;transform:scale(1.2)}}
+.no-patient-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;
+  padding:80px 32px;text-align:center;}
+
+/* AI + alerts row */
+.bottom-row{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;}
+.panel-title{font-size:.63rem;font-weight:700;color:var(--muted);text-transform:uppercase;
+  letter-spacing:.1em;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.panel-title::after{content:'';flex:1;height:1px;background:var(--border);}
+.pred-main{background:var(--surface2);border-radius:11px;padding:14px;border-left:3px solid var(--accent);margin-bottom:12px;}
+.pred-name{font-size:1rem;font-weight:700;color:var(--accent);}
+.pred-reason{font-size:.64rem;color:var(--muted);margin-top:4px;line-height:1.5;}
+.conf-bar{margin-top:10px;}
+.conf-labels{font-size:.6rem;color:var(--muted);display:flex;justify-content:space-between;margin-bottom:5px;}
+.conf-track{height:4px;background:var(--border);border-radius:2px;overflow:hidden;}
+.conf-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--accent),#6ea8ff);transition:width .7s cubic-bezier(.4,0,.2,1);}
+.alerts-list{max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:5px;}
+.alert-row{font-size:.66rem;padding:7px 10px;border-radius:8px;background:var(--surface2);border-left:2px solid var(--muted);}
+.alert-row.critical{border-color:var(--red);background:rgba(255,77,109,.05);}
+.alert-row.warning{border-color:var(--yellow);background:rgba(245,166,35,.04);}
+.alert-time{color:var(--muted);font-size:.58rem;display:block;margin-top:2px;}
+.no-alerts{color:var(--muted);font-size:.7rem;text-align:center;padding:20px;}
+.view-link{display:inline-block;margin-top:14px;font-size:.72rem;color:var(--accent);
+  text-decoration:none;padding:7px 16px;border:1px solid rgba(26,111,255,.3);border-radius:8px;transition:background .2s;}
+.view-link:hover{background:rgba(26,111,255,.1);}
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+@media(max-width:700px){
+  .vitals-grid{grid-template-columns:repeat(2,1fr);}
+  .bottom-row{grid-template-columns:1fr;}
+  .main{padding:16px;}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="brand">
+    <div class="brand-icon">
+      <svg viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+    </div>
+    <div>
+      <div class="brand-name">MedTrack</div>
+      <div class="brand-sub">Doctor Panel</div>
+    </div>
+  </div>
+  <div class="h-right">
+    <div class="live-dot"></div>
+    <span class="live-txt">LIVE</span>
+    <span class="clock" id="clock">--:--:--</span>
+    {% if current_user %}<span class="user-pill">Dr. {{ current_user.full_name }}</span>{% endif %}
+    <a href="/logout" class="logout-btn">Sign Out</a>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- No patient registered yet -->
+  <div id="no-patient-state" style="display:{% if not recent_pid %}block{% else %}none{% endif %}">
+    <div class="no-patient-box">
+      <div class="ns-icon">👥</div>
+      <div class="ns-title">No Patient Found</div>
+      <div class="ns-sub">When a patient signs up or logs in, their data will appear here.</div>
+    </div>
+  </div>
+
+  <!-- Patient present -->
+  <div id="patient-state" style="display:{% if recent_pid %}block{% else %}none{% endif %}">
+
+    <!-- Patient info header -->
+    <div class="patient-header" id="patient-header">
+      <div class="p-avatar" id="p-avatar">{% if recent_info %}{{ recent_info.name[0] }}{% endif %}</div>
+      <div>
+        <div class="p-name" id="p-name">{% if recent_info %}{{ recent_info.name }}{% else %}—{% endif %}</div>
+        <div class="p-meta" id="p-meta">
+          {% if recent_info %}{{ recent_info.age }} yrs · {{ recent_info.gender }}{% endif %}
+          &nbsp;·&nbsp; <span id="p-pid">{{ recent_pid or '—' }}</span>
+        </div>
+      </div>
+      <div class="p-risk rL" id="p-risk">— Risk</div>
+    </div>
+
+    <!-- Finger not on sensor -->
+    <div id="no-signal-state" style="display:none;">
+      <div class="no-signal-box">
+        <div class="ns-icon">📡</div>
+        <div class="ns-title">No Signal</div>
+        <div class="ns-sub">Patient removed finger from sensor.<br>Readings will resume automatically when finger is placed back.</div>
+        <div class="ns-pulse"><span></span><span></span><span></span></div>
+      </div>
+    </div>
+
+    <!-- Finger on sensor — show vitals -->
+    <div id="vitals-state" style="display:none;">
+      <div class="vitals-grid">
+        <div class="v-card s-normal" id="vc-hr">
+          <div class="v-label">Heart Rate</div>
+          <div class="v-value" id="d-hr">—</div>
+          <div class="v-unit">bpm</div>
+          <div class="v-tag" id="tag-hr">—</div>
+        </div>
+        <div class="v-card s-normal" id="vc-temp">
+          <div class="v-label">Temperature</div>
+          <div class="v-value" id="d-temp">—</div>
+          <div class="v-unit">°C</div>
+          <div class="v-tag" id="tag-temp">—</div>
+        </div>
+        <div class="v-card s-normal" id="vc-spo2">
+          <div class="v-label">SpO₂</div>
+          <div class="v-value" id="d-spo2">—</div>
+          <div class="v-unit">% oxygen</div>
+          <div class="v-tag" id="tag-spo2">—</div>
+        </div>
+        <div class="v-card s-normal" id="vc-bp">
+          <div class="v-label">Blood Pressure</div>
+          <div class="v-value" id="d-bp">—</div>
+          <div class="v-unit">mmHg</div>
+          <div class="v-tag" id="tag-bp">estimated</div>
+        </div>
+      </div>
+
+      <div class="bottom-row">
+        <div class="panel">
+          <div class="panel-title">AI Analysis</div>
+          <div class="pred-main">
+            <div class="pred-name" id="pred-cond">—</div>
+            <div class="pred-reason" id="pred-reason">—</div>
+            <div class="conf-bar">
+              <div class="conf-labels"><span>Confidence</span><span id="pred-conf">—</span></div>
+              <div class="conf-track"><div class="conf-fill" id="conf-fill" style="width:0%"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">Alerts</div>
+          <div class="alerts-list" id="alerts-list">
+            <div class="no-alerts">No alerts</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="text-align:center;margin-top:18px;">
+        <a class="view-link" id="view-patient-link" href="#">Patient Detail Page →</a>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+setInterval(() => { document.getElementById('clock').textContent = new Date().toLocaleTimeString(); }, 1000);
+
+const RISK_CLASS = { Low:'rL', Moderate:'rM', High:'rH', Critical:'rC' };
+
+function getVitalClass(st) {
+  if (!st) return 's-normal';
+  if (st.includes('critical')) return 's-critical';
+  if (st === 'low' || st === 'high') return 's-warn';
+  return 's-normal';
+}
+
+function setCard(cardId, valId, tagId, val, status) {
+  const card = document.getElementById(cardId);
+  const el   = document.getElementById(valId);
+  const tag  = document.getElementById(tagId);
+  if (el) el.textContent = val;
+  if (card) card.className = 'v-card ' + getVitalClass(status);
+  if (tag) tag.textContent = (status || 'normal').replace('_', ' ');
+}
+
+function clearCards() {
+  ['d-hr','d-temp','d-spo2','d-bp'].forEach(id => { const e = document.getElementById(id); if(e) e.textContent='—'; });
+  ['vc-hr','vc-temp','vc-spo2','vc-bp'].forEach(id => { const e = document.getElementById(id); if(e) e.className='v-card s-normal'; });
+  ['tag-hr','tag-temp','tag-spo2','tag-bp'].forEach(id => { const e = document.getElementById(id); if(e) e.textContent='—'; });
+  const q = id => document.getElementById(id);
+  if(q('pred-cond'))  q('pred-cond').textContent  = '—';
+  if(q('pred-reason'))q('pred-reason').textContent= '—';
+  if(q('pred-conf'))  q('pred-conf').textContent  = '—';
+  if(q('conf-fill'))  q('conf-fill').style.width  = '0%';
+  const rp = q('p-risk');
+  if(rp){rp.className='p-risk rL'; rp.textContent='— Risk';}
+}
+
+function showVitals(d, info) {
+  if (info) {
+    const av = document.getElementById('p-avatar');
+    const nm = document.getElementById('p-name');
+    const mt = document.getElementById('p-meta');
+    if (av) av.textContent = info.name ? info.name[0] : '?';
+    if (nm) nm.textContent = info.name || '—';
+    if (mt) mt.innerHTML = (info.age || '—') + ' yrs · ' + (info.gender || '—') + ' &nbsp;·&nbsp; <span id="p-pid">' + (d.patient_id || '—') + '</span>';
+  }
+
+  const s = d.status || {};
+  setCard('vc-hr',   'd-hr',   'tag-hr',   d.heart_rate + ' bpm', s.heart_rate);
+  setCard('vc-temp', 'd-temp', 'tag-temp', d.temperature + '°',   s.temperature);
+  setCard('vc-spo2', 'd-spo2', 'tag-spo2', d.spo2 + '%',          s.spo2);
+
+  const bpSt = (s.sbp||'').includes('critical') || (s.dbp||'').includes('critical')
+    ? 'critical_high' : ((s.sbp==='high'||s.dbp==='high') ? 'high' : 'normal');
+  setCard('vc-bp', 'd-bp', 'tag-bp', d.sbp + '/' + d.dbp, bpSt);
+
+  const rp = document.getElementById('p-risk');
+  const rl = (d.risk||{}).level || 'Low';
+  if (rp) { rp.className = 'p-risk ' + (RISK_CLASS[rl] || 'rL'); rp.textContent = rl + ' Risk'; }
+
+  const pred = d.prediction || {};
+  const q = id => document.getElementById(id);
+  if(q('pred-cond'))  q('pred-cond').textContent  = pred.condition || '—';
+  if(q('pred-reason'))q('pred-reason').textContent= pred.reason    || '—';
+  if(q('pred-conf'))  q('pred-conf').textContent  = (pred.confidence || 0) + '%';
+  if(q('conf-fill'))  q('conf-fill').style.width  = (pred.confidence || 0) + '%';
+
+  const lnk = document.getElementById('view-patient-link');
+  if (lnk && d.patient_id) lnk.href = '/patient/' + d.patient_id;
+
+  document.getElementById('no-signal-state').style.display = 'none';
+  document.getElementById('vitals-state').style.display    = 'block';
+}
+
+function showNoSignal() {
+  clearCards();
+  document.getElementById('no-signal-state').style.display = 'block';
+  document.getElementById('vitals-state').style.display    = 'none';
+}
+
+function updateAlerts(pid) {
+  if (!pid) return;
+  fetch('/api/alerts/' + pid)
+    .then(r => r.json())
+    .then(alerts => {
+      const el = document.getElementById('alerts-list');
+      if (!el) return;
+      if (!alerts || !alerts.length) { el.innerHTML = '<div class="no-alerts">✓ All vitals normal</div>'; return; }
+      el.innerHTML = alerts.slice(0,10).map(a =>
+        `<div class="alert-row ${a.level==='CRITICAL'?'critical':a.level==='WARNING'?'warning':''}">
+          ${a.msg}<span class="alert-time">${a.time||''}</span>
+        </div>`).join('');
+    }).catch(() => {});
+}
+
+// SSE — main data source for doctor panel
+const es = new EventSource('/stream/doctor');
+let currentPid = null;
+
+es.onmessage = e => {
+  const msg = JSON.parse(e.data);
+
+  if (msg.no_patient) {
+    document.getElementById('no-patient-state').style.display = 'block';
+    document.getElementById('patient-state').style.display    = 'none';
+    return;
+  }
+
+  document.getElementById('no-patient-state').style.display = 'none';
+  document.getElementById('patient-state').style.display    = 'block';
+  currentPid = msg.patient_id;
+
+  if (msg.no_signal) { showNoSignal(); }
+  else { showVitals(msg.data, msg.info); }
+};
+
+setInterval(() => updateAlerts(currentPid), 3000);
+</script>
+</body>
+</html>
